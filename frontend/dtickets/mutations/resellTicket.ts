@@ -46,6 +46,7 @@ export function useCreateEventMutation() {
     onSuccess: () => {
       setTimeout(() => {
         queryClient.invalidateQueries({ queryKey: [QueryKey.MyTickets] });
+        queryClient.invalidateQueries({ queryKey: [QueryKey.MyListedTickets] });
       }, 1_000);
     },
   });
