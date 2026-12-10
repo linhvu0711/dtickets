@@ -1,280 +1,96 @@
-# dTickets - Decentralized Ticketing System
+# dTickets
 
-A decentralized ticketing platform built on the Sui blockchain that enables secure event creation, ticket purchasing, and peer-to-peer ticket resale with NFT-based ownership verification.
+Event tickets as NFTs on Sui. Anyone can create an event, buyers pay in SUI and get a ticket object in their wallet, and owners can list a ticket for resale or buy one from another owner.
 
-## 🌟 Overview
+Built in May–June 2025 on Sui testnet.
 
-**dTickets** is a comprehensive Web3 ticketing solution that eliminates intermediaries and provides transparent, secure event ticketing. The platform consists of three main components:
+## What's in the repo
 
-- **Smart Contracts**: Sui Move contracts for event and ticket management
-- **Backend API & Indexer**: Real-time blockchain event indexing and REST API
-- **Frontend dApp**: Modern Next.js application with Sui wallet integration
+| Folder | What it is |
+| --- | --- |
+| `contracts/dtickets` | Move package: events, tickets, and resale listings, with 15 unit tests |
+| `api` | Indexer that reads the contract's events into SQLite, and a REST API over that data |
+| `frontend/dtickets` | Next.js dApp: wallet connection, event list, buying, my tickets, my events, resale market |
 
-## 🏗️ Architecture
+## Contract
 
-```
-┌─────────────────┐    ┌──────────────────┐    ┌─────────────────┐
-│   Frontend      │    │    Backend       │    │  Smart          │
-│   (Next.js)     │◄──►│  (Express API    │◄──►│  Contracts      │
-│                 │    │   + Indexer)     │    │  (Sui Move)     │
-└─────────────────┘    └──────────────────┘    └─────────────────┘
-        │                        │                        │
-        ▼                        ▼                        ▼
-┌─────────────────┐    ┌──────────────────┐    ┌─────────────────┐
-│  Sui Wallet     │    │   SQLite DB      │    │  Sui Blockchain │
-│  Integration    │    │                  │    │   Network       │
-└─────────────────┘    └──────────────────┘    └─────────────────┘
-```
+`contracts/dtickets/sources/dtickets.move` (Move 2024 edition)
 
-## ✨ Features
+Objects:
 
-### Core Functionality
+- `Event`: a shared object with the event's details, price, supply, and tickets sold
+- `Ticket`: an owned NFT (`key, store`) that points to its event and has a ticket number
+- `ResaleListing`: a shared object that holds a ticket while it is for sale
 
-- **Event Creation**: Anyone can create and organize events
-- **NFT Tickets**: Each ticket is a unique NFT with provable ownership
-- **Primary Sales**: Direct ticket purchases from event organizers
-- **Resale Market**: Peer-to-peer ticket resale with price flexibility
-- **Real-time Updates**: Live synchronization with blockchain events
+Functions:
 
-### User Features
+- `create_event`: checks price, supply, and that the start time is in the future and before the end time
+- `purchase_ticket`: checks the event isn't sold out and the payment covers the price, pays the organizer, and sends the ticket to any recipient address
+- `list_ticket_for_resale`: moves the ticket into a new listing at the seller's price
+- `cancel_resale_listing`: only the seller can cancel; the ticket goes back to them
+- `purchase_resold_ticket`: pays the seller and sends the ticket to the buyer
 
-- **My Events**: Manage events you've created
-- **My Tickets**: View and manage owned tickets
-- **Resale Market**: List tickets for resale or purchase from others
-- **Wallet Integration**: Seamless Sui wallet connectivity
+Each function emits an event (`EventCreated`, `TicketPurchased`, `TicketListedForResale`, `TicketResaleCancelled`, `TicketResold`), which the indexer reads.
 
-### Technical Features
-
-- **Resumable Indexing**: Fault-tolerant blockchain event processing
-- **Type Safety**: Full TypeScript implementation
-- **Modern UI**: Responsive design with Tailwind CSS and Radix UI
-- **Real-time Sync**: 1-second polling for immediate updates
-
-## 🚀 Quick Start
-
-### Prerequisites
-
-- **Node.js** 18+ and npm/pnpm
-- **Sui CLI** for smart contract deployment
-- **Git** for cloning the repository
-
-### 1. Clone the Repository
-
-```bash
-git clone <repository-url>
-cd dtickets
-```
-
-### 2. Smart Contract Setup
-
-```bash
-cd contracts/dtickets
-
-# Install Sui CLI if not already installed
-# https://docs.sui.io/references/cli
-
-# Build the contract
-sui move build
-
-# Deploy to devnet (save the package ID)
-sui client publish --gas-budget 100000000
-```
-
-### 3. Backend Setup
-
-```bash
-cd api
-
-# Install dependencies
-npm install
-
-# Create environment file
-cp .env.example .env
-
-# Edit .env with your configuration:
-# NETWORK=devnet
-# DTICKETS_PACKAGE_ID=<your-deployed-package-id>
-# POLLING_INTERVAL_MS=1000
-
-# Set up database
-npm run db:setup:dev
-
-# Start the backend services
-npm run dev
-```
-
-This starts both the API server (port 3001) and the indexer.
-
-### 4. Frontend Setup
-
-```bash
-cd frontend/dtickets
-
-# Install dependencies
-npm install
-
-# Start the development server
-npm run dev
-```
-
-The frontend will be available at `http://localhost:3000`.
-
-## 📁 Project Structure
-
-```
-dtickets/
-├── contracts/dtickets/          # Sui Move smart contracts
-│   ├── sources/
-│   │   └── dtickets.move       # Main contract logic
-│   │   └── tests/
-│   │   └── dtickets_tests.move # Contract tests
-│   └── Move.toml               # Package configuration
-│
-├── api/                        # Backend API & Indexer
-│   ├── prisma/
-│   │   ├── schema.prisma       # Database schema
-│   │   └── migrations/         # Database migrations
-│   ├── indexer/                # Blockchain indexer logic
-│   ├── server.ts               # Express API server
-│   ├── indexer.ts              # Indexer entry point
-│   └── package.json
-│
-└── frontend/dtickets/          # Next.js Frontend
-    ├── app/                    # App Router pages
-    │   ├── my-events/          # Event management
-    │   ├── my-tickets/         # Ticket management
-    │   └── resale-market/      # Resale marketplace
-    ├── components/             # React components
-    │   ├── ui/                 # Reusable UI components
-    │   ├── event/              # Event-related components
-    │   └── ticket/             # Ticket-related components
-    ├── hooks/                  # Custom React hooks
-    ├── lib/                    # Utilities and configurations
-    ├── mutations/              # Sui transaction builders
-    └── types/                  # TypeScript type definitions
-```
-
-## 🔧 Technology Stack
-
-### Blockchain
-
-- **Sui Blockchain**: Layer 1 blockchain for smart contracts
-- **Move Language**: Smart contract programming language
-- **@mysten/sui**: TypeScript SDK for Sui interaction
-
-### Backend
-
-- **Node.js + Express**: REST API server
-- **Prisma**: Database ORM and migrations
-- **SQLite**: Database storage
-- **TypeScript**: Type-safe development
-
-### Frontend
-
-- **Next.js 15**: React framework with App Router
-- **React 19**: Latest React with concurrent features
-- **TypeScript**: Type safety and developer experience
-- **Tailwind CSS**: Utility-first CSS framework
-- **Radix UI**: Accessible component primitives
-- **@mysten/dapp-kit**: Sui wallet integration
-- **TanStack Query**: Server state management
-
-## 🔍 Smart Contract Details
-
-The main smart contract (`dtickets.move`) implements:
-
-### Core Structs
-
-- **Event**: Represents ticketed events with metadata
-- **Ticket**: NFT tickets with ownership tracking
-- **ResaleListing**: Marketplace listings for ticket resale
-
-### Key Functions
-
-- `create_event()`: Create new events with ticket allocation
-- `purchase_ticket()`: Buy tickets directly from organizers
-- `list_ticket_for_resale()`: List owned tickets for resale
-- `purchase_resale_ticket()`: Buy tickets from resale market
-- `cancel_resale_listing()`: Remove tickets from resale market
-
-### Events Emitted
-
-- `EventCreated`: New event creation
-- `TicketPurchased`: Direct ticket sales
-- `TicketListedForResale`: Resale listing creation
-- `TicketResold`: Successful resale transactions
-- `TicketResaleCancelled`: Resale listing cancellation
-
-## 🗄️ Database Schema
-
-### Events Table
-
-- Event metadata, pricing, and supply information
-- Links to organizer and ticket relationships
-
-### Tickets Table
-
-- Individual ticket NFTs with ownership tracking
-- Links to events and resale status
-
-### Resale Listings Table
-
-- Active and historical resale marketplace data
-- Price tracking and transaction history
-
-### Cursors Table
-
-- Blockchain indexing checkpoints for resumable sync
-
-## 🔄 API Endpoints
-
-The backend API provides RESTful endpoints for:
-
-- **GET** `/events` - List all events
-- **GET** `/events/:id` - Get specific event details
-- **GET** `/tickets` - List tickets (with ownership filters)
-- **GET** `/resale-listings` - List active resale listings
-- **GET** `/health` - API health check
-
-## 🧪 Testing
-
-### Smart Contract Tests
+The tests cover input checks, payment checks, sold-out events, buying for another address, and the full resale flow.
 
 ```bash
 cd contracts/dtickets
 sui move test
 ```
 
-### Backend Tests
+## Indexer and API
 
-```bash
-cd api
-npm test
-```
+`api/` uses Express, Prisma, and SQLite.
 
-### Frontend Tests
+- The indexer polls the contract's events every second, writes events, tickets, and listings to the database, and saves a cursor so it resumes where it stopped after a restart.
+- The API serves that data to the frontend:
+  - `GET /api/events`
+  - `GET /api/events/organizer/:address`
+  - `GET /api/tickets/owner/:address`
+  - `GET /api/resale-tickets`
+  - `GET /api/resale-tickets/seller/:address`
+  - `GET /health`
 
-```bash
-cd frontend/dtickets
-npm test
-```
+## Frontend
 
-## 🚀 Deployment
+`frontend/dtickets/` uses Next.js 15, React 19, `@mysten/dapp-kit`, `@mysten/sui`, TanStack Query, Tailwind CSS, and Radix UI.
 
-### Smart Contracts
+- Each contract call has its own mutation in `mutations/`, which builds the transaction, has the wallet sign it, and runs it.
+- Buying several tickets puts one `purchase_ticket` call per recipient into a single transaction.
+- After a transaction, the app refreshes the affected queries, and it clears cached data when the wallet account changes.
+- Event images are uploaded to IPFS through Pinata.
 
-1. Deploy to Sui testnet/mainnet using Sui CLI
-2. Update package ID in backend configuration
+## Running it locally
 
-### Backend
+You need Node.js 18+, pnpm, and the [Sui CLI](https://docs.sui.io/references/cli).
 
-1. Set up production database (SQLite is used by default)
-2. Configure environment variables
-3. Deploy to your preferred hosting service
-4. Ensure indexer runs continuously
+1. Publish the contract to testnet and note the package ID:
 
-### Frontend
+   ```bash
+   cd contracts/dtickets
+   sui client publish
+   ```
 
-1. Update API endpoints for production
-2. Configure Sui network settings
-3. Deploy to Vercel, Netlify, or similar platform
+2. Start the indexer and API (port 3001):
+
+   ```bash
+   cd api
+   pnpm install
+   cp .env.example .env   # set DTICKETS_PACKAGE_ID
+   pnpm db:setup:dev
+   pnpm dev
+   ```
+
+3. Start the frontend (port 3000). Set `NEXT_PUBLIC_DTICKETS_PACKAGE_ID`, `NEXT_PUBLIC_API_ENDPOINT`, `NEXT_PUBLIC_PINATA_JWT`, and `NEXT_PUBLIC_GATEWAY_URL` in `.env.local` first:
+
+   ```bash
+   cd frontend/dtickets
+   pnpm install
+   pnpm dev
+   ```
+
+## Notes
+
+- The API, the indexer, and the transaction code (`mutations/`, `useTransactionExecution`) started from Mysten Labs' example dApp code, which I adapted to dTickets. Those files keep Mysten's Apache-2.0 header. The contract and its tests, the database schema, and the frontend pages and components are my own work.
+- The code uses Sui's JSON-RPC client. Sui's public full nodes have since turned off JSON-RPC, so running this against public testnet today needs a move to the gRPC or GraphQL client.
